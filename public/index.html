@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MemeCloud - 土狗取名灵感平台</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/wordcloud@1.2.2/src/wordcloud2.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0b0f;--bg2:#12141c;--bg3:#1a1d2b;--bg4:#222638;
+  --text:#e8eaf0;--text2:#9ba0b4;--text3:#6b7087;
+  --accent:#f0b90b;--accent2:#ff6b35;--accent3:#00d4aa;--accent4:#7c5cfc;--accent5:#ff4e8e;
+  --border:#2a2e42;--glow:rgba(240,185,11,0.15);
+  --radius:12px;--radius-lg:20px;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Inter','Noto Sans SC',system-ui,sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;line-height:1.6}
+.header{position:sticky;top:0;z-index:100;background:rgba(10,11,15,0.85);backdrop-filter:blur(20px) saturate(1.8);border-bottom:1px solid var(--border);padding:0 2rem}
+.header-inner{max-width:1400px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:64px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text)}
+.logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900}
+.logo-text{font-weight:800;font-size:1.15rem;letter-spacing:-0.5px}
+.logo-tag{font-size:0.65rem;color:var(--accent);background:rgba(240,185,11,0.12);padding:2px 8px;border-radius:20px;font-weight:600}
+.nav{display:flex;gap:6px}
+.nav a{color:var(--text2);text-decoration:none;font-size:0.82rem;font-weight:500;padding:6px 14px;border-radius:8px;transition:all .2s}
+.nav a:hover,.nav a.active{color:var(--accent);background:var(--glow)}
+.hero{padding:4rem 2rem 2rem;text-align:center;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-200px;left:50%;transform:translateX(-50%);width:800px;height:800px;background:radial-gradient(circle,rgba(240,185,11,0.06) 0%,transparent 70%);pointer-events:none}
+.hero h1{font-size:clamp(2rem,5vw,3.5rem);font-weight:900;letter-spacing:-1.5px;margin-bottom:0.5rem;background:linear-gradient(135deg,#fff 30%,var(--accent) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{color:var(--text2);font-size:1rem;max-width:700px;margin:0 auto 1.5rem}
+.stats-bar{display:flex;justify-content:center;gap:2rem;flex-wrap:wrap;margin-bottom:2rem}
+.stat-item{text-align:center}
+.stat-val{font-size:1.8rem;font-weight:800;color:var(--accent)}
+.stat-label{font-size:0.75rem;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-top:2px}
+.section{max-width:1400px;margin:0 auto;padding:2rem}
+.section-title{font-size:1.5rem;font-weight:800;margin-bottom:1.5rem;display:flex;align-items:center;gap:10px}
+.section-title .dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.section-subtitle{color:var(--text2);font-size:0.85rem;margin-bottom:1.5rem}
+.cloud-panel{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
+.cloud-container{width:100%;height:500px;position:relative}
+#wordCloudCanvas{width:100%;height:100%}
+.cloud-controls{display:flex;gap:8px;padding:1rem;border-top:1px solid var(--border);flex-wrap:wrap}
+.cloud-btn{background:var(--bg3);border:1px solid var(--border);color:var(--text2);padding:6px 16px;border-radius:8px;cursor:pointer;font-size:0.8rem;font-weight:500;transition:all .2s}
+.cloud-btn:hover,.cloud-btn.active{background:var(--accent);color:#000;border-color:var(--accent)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.5rem}
+@media(max-width:1024px){.grid-2,.grid-3{grid-template-columns:1fr}}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;transition:transform .2s,border-color .2s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card-header{padding:1rem 1.25rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-title{font-weight:700;font-size:0.95rem}
+.card-badge{font-size:0.65rem;padding:3px 10px;border-radius:20px;font-weight:600}
+.card-body{padding:1.25rem}
+.trending-list{list-style:none}
+.trending-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(42,46,66,0.5);cursor:default;transition:all .2s}
+.trending-item:hover{padding-left:8px}
+.trending-item:last-child{border-bottom:none}
+.trending-rank{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:800;flex-shrink:0}
+.trending-rank.top1{background:linear-gradient(135deg,#ff6b35,#ff4e8e);color:#fff}
+.trending-rank.top2{background:linear-gradient(135deg,var(--accent),#e6a800);color:#000}
+.trending-rank.top3{background:linear-gradient(135deg,var(--accent3),#00b894);color:#000}
+.trending-rank.normal{background:var(--bg3);color:var(--text2)}
+.trending-name{font-weight:600;font-size:0.9rem;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trending-count{color:var(--accent);font-weight:700;font-size:0.85rem}
+.trending-bar{height:3px;background:var(--bg3);border-radius:2px;flex:0 0 60px}
+.trending-bar-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.timeline{position:relative;padding-left:2rem}
+.timeline::before{content:'';position:absolute;left:8px;top:0;bottom:0;width:2px;background:linear-gradient(180deg,var(--accent),var(--accent4),var(--accent3))}
+.story-card{position:relative;margin-bottom:1.5rem;padding-left:1.5rem}
+.story-card::before{content:'';position:absolute;left:-2rem;top:12px;width:14px;height:14px;border-radius:50%;background:var(--accent);border:3px solid var(--bg);z-index:1;box-shadow:0 0 12px rgba(240,185,11,0.4)}
+.story-inner{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;transition:all .2s}
+.story-inner:hover{border-color:var(--accent);box-shadow:0 4px 20px rgba(240,185,11,0.1)}
+.story-time{font-size:0.72rem;color:var(--text3);margin-bottom:6px;font-weight:500}
+.story-title{font-weight:700;font-size:1.05rem;margin-bottom:6px}
+.story-symbol{display:inline-block;background:rgba(240,185,11,0.12);color:var(--accent);padding:2px 10px;border-radius:6px;font-size:0.78rem;font-weight:700;margin-bottom:8px}
+.story-desc{color:var(--text2);font-size:0.85rem;line-height:1.7}
+.story-meta{display:flex;gap:1rem;margin-top:10px;flex-wrap:wrap}
+.story-meta span{font-size:0.72rem;color:var(--text3)}
+.story-meta .hot{color:var(--accent2)}
+.chart-box{width:100%;height:350px}
+#bubbleChart{width:100%;height:450px}
+.cat-grid{display:flex;flex-wrap:wrap;gap:8px}
+.cat-pill{display:flex;align-items:center;gap:6px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:8px 14px;font-size:0.82rem;transition:all .2s;cursor:default}
+.cat-pill:hover{border-color:var(--accent);transform:scale(1.03)}
+.cat-pill .cat-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.cat-pill .cat-name{font-weight:600}
+.cat-pill .cat-count{color:var(--text3);font-size:0.72rem}
+#heatmapChart{width:100%;height:300px}
+.footer{text-align:center;padding:3rem 2rem;color:var(--text3);font-size:0.78rem;border-top:1px solid var(--border);margin-top:3rem}
+.footer a{color:var(--accent);text-decoration:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.fade-up{animation:fadeUp .6s ease-out forwards}
+.delay-1{animation-delay:.1s}.delay-2{animation-delay:.2s}.delay-3{animation-delay:.3s}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:3px}
+@media(max-width:768px){.hero h1{font-size:1.8rem}.stats-bar{gap:1rem}.stat-val{font-size:1.3rem}.cloud-container{height:350px}.header{padding:0 1rem}.section{padding:1.5rem 1rem}.nav{display:none}}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <a href="#" class="logo">
+      <div class="logo-icon">M</div>
+      <span class="logo-text">MemeCloud</span>
+      <span class="logo-tag">BETA</span>
+    </a>
+    <nav class="nav">
+      <a href="#cloud" class="active">词云</a>
+      <a href="#trending">热榜</a>
+      <a href="#stories">故事</a>
+      <a href="#analysis">分析</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <h1 class="fade-up">发现下一个爆款 Meme</h1>
+  <p class="fade-up delay-1">__SUMMARY__</p>
+  <div class="stats-bar fade-up delay-2">
+    <div class="stat-item"><div class="stat-val">__STAT_TOKENS__</div><div class="stat-label">48h 新币</div></div>
+    <div class="stat-item"><div class="stat-val">__STAT_NAMES__</div><div class="stat-label">命名数据</div></div>
+    <div class="stat-item"><div class="stat-val">__STAT_TRENDS__</div><div class="stat-label">热门叙事</div></div>
+    <div class="stat-item"><div class="stat-val" id="buildTime">--</div><div class="stat-label">数据更新</div></div>
+  </div>
+</section>
+
+<section class="section" id="cloud">
+  <div class="section-title"><span class="dot"></span>命名词云</div>
+  <p class="section-subtitle">词越大代表出现频次越高 · 点击词汇查看详情 · 可切换不同维度</p>
+  <div class="cloud-panel">
+    <div class="cloud-container"><canvas id="wordCloudCanvas"></canvas></div>
+    <div class="cloud-controls">
+      <button class="cloud-btn active" data-filter="all">全部</button>
+      <button class="cloud-btn" data-filter="cn">中文</button>
+      <button class="cloud-btn" data-filter="en">English</button>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="trending">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">热门命名 TOP 20</span>
+        <span class="card-badge" style="background:rgba(240,185,11,0.12);color:var(--accent)">按出现频次</span>
+      </div>
+      <div class="card-body"><ul class="trending-list" id="trendingList"></ul></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">命名热度气泡</span>
+        <span class="card-badge" style="background:rgba(0,212,170,0.12);color:var(--accent3)">频次 x 持有人</span>
+      </div>
+      <div class="card-body"><div id="bubbleChart"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-title"><span class="dot" style="background:var(--accent4)"></span>叙事分类</div>
+  <p class="section-subtitle">AI 自动将命名归类为不同叙事方向</p>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><span class="card-title">分类分布</span></div>
+      <div class="card-body"><div id="categoryChart" class="chart-box"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">热门标签</span></div>
+      <div class="card-body"><div class="cat-grid" id="categoryPills"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="stories">
+  <div class="section-title"><span class="dot" style="background:var(--accent2)"></span>背后的故事</div>
+  <p class="section-subtitle">每个爆款土狗背后都有一个故事 · AI 自动提取叙事链条</p>
+  <div class="timeline" id="timeline"></div>
+</section>
+
+<section class="section" id="analysis">
+  <div class="section-title"><span class="dot" style="background:var(--accent3)"></span>发币时间热力图</div>
+  <p class="section-subtitle">分析不同时段的发币活跃度</p>
+  <div class="card"><div class="card-body"><div id="heatmapChart"></div></div></div>
+</section>
+
+<section class="section">
+  <div class="section-title"><span class="dot" style="background:var(--accent5)"></span>命名关键词矩阵</div>
+  <p class="section-subtitle">矩形树图展示关键词的整体占比分布</p>
+  <div class="card"><div class="card-body"><div id="treemapChart" style="width:100%;height:400px"></div></div></div>
+</section>
+
+<footer class="footer">
+  <p>MemeCloud - 土狗取名灵感平台 - 数据来源于 BSC 链上实时扫描</p>
+  <p style="margin-top:6px">数据源: <a href="https://github.com/liuqinh2s/token_trader" target="_blank">token_trader</a></p>
+</footer>
+
+<script>
+const D = __SITE_DATA_PLACEHOLDER__;
+
+// Build time display
+(function(){
+  var bt = '__BUILD_TIME__';
+  var el = document.getElementById('buildTime');
+  if(el && bt && bt !== 'unknown'){
+    try{ var d=new Date(bt); el.textContent=d.toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}); }
+    catch(e){ el.textContent=bt.slice(0,16); }
+  }
+})();
+
+// === WORD CLOUD ===
+function renderWordCloud(filter){
+  var canvas=document.getElementById('wordCloudCanvas');
+  var rect=canvas.parentElement.getBoundingClientRect();
+  canvas.width=rect.width*2; canvas.height=rect.height*2;
+  canvas.style.width=rect.width+'px'; canvas.style.height=rect.height+'px';
+  var data=D.wordcloud;
+  var isCN=function(s){return /[\u4e00-\u9fff]/.test(s)};
+  if(filter==='cn') data=data.filter(function(d){return isCN(d[0])});
+  else if(filter==='en') data=data.filter(function(d){return !isCN(d[0])});
+  var colors=['#f0b90b','#ff6b35','#00d4aa','#7c5cfc','#ff4e8e','#4ecdc4','#ff8a65','#ab47bc','#42a5f5','#66bb6a'];
+  var maxVal=Math.max.apply(null,data.map(function(d){return d[1]}));
+  WordCloud(canvas,{
+    list:data, gridSize:Math.round(8*(rect.width/800)),
+    weightFactor:function(size){return(size/maxVal)*(rect.width<600?40:70)+10},
+    fontFamily:"'Noto Sans SC','Inter',sans-serif", fontWeight:700,
+    color:function(){return colors[Math.floor(Math.random()*colors.length)]},
+    rotateRatio:0.3, rotationSteps:3, backgroundColor:'transparent',
+    drawOutOfBound:false, shrinkToFit:true,
+    click:function(item){if(item)alert(item[0]+' — 出现 '+item[1]+' 次')}
+  });
+}
+document.querySelectorAll('.cloud-btn').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    document.querySelectorAll('.cloud-btn').forEach(function(b){b.classList.remove('active')});
+    this.classList.add('active'); renderWordCloud(this.dataset.filter);
+  });
+});
+setTimeout(function(){renderWordCloud('all')},300);
+
+// === TRENDING LIST ===
+(function(){
+  var el=document.getElementById('trendingList');
+  var max=D.trending[0].count;
+  D.trending.forEach(function(item,i){
+    var rc=i===0?'top1':i===1?'top2':i===2?'top3':'normal';
+    var pct=(item.count/max*100).toFixed(0);
+    el.innerHTML+='<li class="trending-item"><span class="trending-rank '+rc+'">'+(i+1)+'</span><span class="trending-name">'+item.name+'</span><span class="trending-count">'+item.count+'x</span><span class="trending-bar"><span class="trending-bar-fill" style="width:'+pct+'%"></span></span></li>';
+  });
+})();
+
+// === BUBBLE CHART ===
+(function(){
+  var chart=echarts.init(document.getElementById('bubbleChart'));
+  var bd=D.bubble.filter(function(d){return d.holders>0}).map(function(d){
+    return{name:d.name,value:[d.count,Math.log10(d.holders+1),d.holders,d.count]};
+  });
+  chart.setOption({
+    tooltip:{formatter:function(p){return'<b>'+p.data.name+'</b><br/>出现 '+p.data.value[3]+' 次<br/>最多 '+p.data.value[2]+' holders'}},
+    xAxis:{name:'出现频次',nameTextStyle:{color:'#6b7087'},axisLine:{lineStyle:{color:'#2a2e42'}},axisLabel:{color:'#9ba0b4'},splitLine:{lineStyle:{color:'#1a1d2b'}}},
+    yAxis:{name:'log(Holders)',nameTextStyle:{color:'#6b7087'},axisLine:{lineStyle:{color:'#2a2e42'}},axisLabel:{color:'#9ba0b4'},splitLine:{lineStyle:{color:'#1a1d2b'}}},
+    series:[{type:'scatter',data:bd,symbolSize:function(v){return Math.max(8,Math.min(50,v[1]*8))},
+      itemStyle:{color:function(p){var c=['#f0b90b','#ff6b35','#00d4aa','#7c5cfc','#ff4e8e'];return c[p.dataIndex%c.length]},opacity:0.75},
+      label:{show:true,formatter:function(p){return p.data.value[2]>100?p.data.name:''},fontSize:10,color:'#e8eaf0'}}]
+  });
+  window.__charts=window.__charts||[];window.__charts.push(chart);
+})();
+
+// === CATEGORY CHART ===
+(function(){
+  var chart=echarts.init(document.getElementById('categoryChart'));
+  var defaultColors=['#f0b90b','#ff6b35','#00d4aa','#7c5cfc','#ff4e8e','#4ecdc4','#ff8a65','#ab47bc'];
+  var i=0; var catData=[];
+  for(var name in D.categories){
+    var color=defaultColors[i%defaultColors.length];
+    if(D.category_details[name]&&D.category_details[name].color) color=D.category_details[name].color;
+    catData.push({name:name,value:D.categories[name],itemStyle:{color:color}});
+    i++;
+  }
+  chart.setOption({
+    tooltip:{trigger:'item',formatter:'{b}: {c} ({d}%)'},legend:{show:false},
+    series:[{type:'pie',radius:['40%','75%'],avoidLabelOverlap:true,
+      itemStyle:{borderRadius:6,borderColor:'#12141c',borderWidth:2},
+      label:{color:'#9ba0b4',fontSize:11},labelLine:{lineStyle:{color:'#2a2e42'}},data:catData}]
+  });
+  window.__charts.push(chart);
+
+  // Pills
+  var pillsEl=document.getElementById('categoryPills');
+  i=0;
+  for(var cat in D.category_details){
+    var detail=D.category_details[cat];
+    var color=detail.color||defaultColors[i%defaultColors.length];
+    var kws=detail.keywords||[];
+    kws.slice(0,5).forEach(function(kw){
+      var freq=D.freq.find(function(f){return f.name.toLowerCase()===kw.toLowerCase()});
+      var count=freq?freq.count:'?';
+      pillsEl.innerHTML+='<div class="cat-pill"><span class="cat-dot" style="background:'+color+'"></span><span class="cat-name">'+kw+'</span><span class="cat-count">'+count+'x</span></div>';
+    });
+    i++;
+  }
+})();
+
+// === STORIES TIMELINE ===
+(function(){
+  var el=document.getElementById('timeline');
+  var tagColors={hot:'#ff6b35',culture:'#7c5cfc',event:'#00d4aa',politics:'#ff4e8e',celeb:'#f0b90b',ai:'#42a5f5',crypto:'#4ecdc4'};
+  D.stories.forEach(function(s){
+    var tc=tagColors[s.tag]||'#f0b90b';
+    el.innerHTML+='<div class="story-card"><div class="story-inner">'
+      +(s.time?'<div class="story-time">'+s.time+'</div>':'')
+      +'<div class="story-title">'+s.title+'</div>'
+      +'<span class="story-symbol">$'+s.symbol+'</span>'
+      +'<div class="story-desc">'+s.desc+'</div>'
+      +'<div class="story-meta"><span style="color:'+tc+'">#'+(s.tag||'hot')+'</span>'
+      +'<span class="hot">出现 '+(s.freq||0)+' 次</span>'
+      +(s.holders>0?'<span>最多 '+s.holders.toLocaleString()+' holders</span>':'')
+      +'</div></div></div>';
+  });
+})();
+
+// === HEATMAP ===
+(function(){
+  var chart=echarts.init(document.getElementById('heatmapChart'));
+  var hours=[];for(var i=0;i<24;i++)hours.push(i+':00');
+  var days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  var maxH=Math.max.apply(null,D.heatmap.map(function(d){return d[2]}));
+  chart.setOption({
+    tooltip:{formatter:function(p){return days[p.value[1]]+' '+hours[p.value[0]]+'<br/>发币数: '+p.value[2]}},
+    grid:{left:60,right:20,top:10,bottom:40},
+    xAxis:{type:'category',data:hours,axisLine:{lineStyle:{color:'#2a2e42'}},axisLabel:{color:'#6b7087',fontSize:10}},
+    yAxis:{type:'category',data:days,axisLine:{lineStyle:{color:'#2a2e42'}},axisLabel:{color:'#9ba0b4'}},
+    visualMap:{min:0,max:maxH||10,show:false,inRange:{color:['#12141c','#1a3a2a','#2d6b4a','#00d4aa','#f0b90b','#ff6b35']}},
+    series:[{type:'heatmap',data:D.heatmap,label:{show:false},itemStyle:{borderRadius:3,borderColor:'#0a0b0f',borderWidth:1}}]
+  });
+  window.__charts.push(chart);
+})();
+
+// === TREEMAP ===
+(function(){
+  var chart=echarts.init(document.getElementById('treemapChart'));
+  var colors=['#f0b90b','#ff6b35','#00d4aa','#7c5cfc','#ff4e8e','#4ecdc4','#ff8a65','#ab47bc'];
+  var td=D.wordcloud.slice(0,60).map(function(d,i){
+    return{name:d[0],value:d[1],itemStyle:{color:colors[i%colors.length],borderColor:'#0a0b0f',borderWidth:1}};
+  });
+  chart.setOption({
+    tooltip:{formatter:function(p){return'<b>'+p.name+'</b><br/>出现 '+p.value+' 次'}},
+    series:[{type:'treemap',data:td,roam:false,nodeClick:false,breadcrumb:{show:false},
+      label:{fontSize:12,color:'#fff',fontWeight:600},upperLabel:{show:false},
+      itemStyle:{borderRadius:4},levels:[{itemStyle:{borderColor:'#0a0b0f',borderWidth:2,gapWidth:2}}]}]
+  });
+  window.__charts.push(chart);
+})();
+
+// === RESIZE ===
+window.addEventListener('resize',function(){
+  (window.__charts||[]).forEach(function(c){c.resize()});
+  renderWordCloud(document.querySelector('.cloud-btn.active').dataset.filter||'all');
+});
+
+// === NAV SCROLL ===
+document.querySelectorAll('.nav a').forEach(function(a){
+  a.addEventListener('click',function(e){
+    e.preventDefault();
+    document.querySelectorAll('.nav a').forEach(function(n){n.classList.remove('active')});
+    this.classList.add('active');
+    var t=document.querySelector(this.getAttribute('href'));
+    if(t)t.scrollIntoView({behavior:'smooth',block:'start'});
+  });
+});
+</script>
+</body>
+</html>
